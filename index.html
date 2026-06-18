@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CogniRehab · INSM "HD-HN"</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--navy:#091a3e;--blue:#191e97;--indigo:#4b3fe5;--peri:#8587CF;--coral:#E68066;--amber:#ff9424;--green:#16a34a;--red:#dc2626;--bg:#f2f3f8;--card:#ffffff;--text:#1a1f36;--muted:#6b7280;--border:#e2e5f0;--radius:14px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.screen{display:none;min-height:100vh;padding:24px;}
+.screen.active{display:flex;flex-direction:column;align-items:center;}
+.app-header{width:100%;max-width:700px;background:var(--navy);border-radius:var(--radius);padding:20px 28px;margin-bottom:24px;display:flex;align-items:center;gap:16px;}
+.app-header .logo{font-size:1.6rem;}
+.app-header h1{font-size:1.15rem;font-weight:700;color:white;line-height:1.2;}
+.app-header p{font-size:.78rem;color:#8fa3cc;margin-top:2px;}
+.card{width:100%;max-width:700px;background:var(--card);border-radius:var(--radius);padding:28px;box-shadow:0 2px 8px rgba(0,0,0,.07);margin-bottom:20px;}
+.card h2{font-size:1.05rem;font-weight:700;color:var(--navy);margin-bottom:16px;}
+.card-section-label{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--peri);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.field{margin-bottom:16px;}
+.field label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em;}
+.field input,.field select{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:.95rem;color:var(--text);background:white;transition:border-color .15s;}
+.field input:focus,.field select:focus{outline:none;border-color:var(--indigo);}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.btn{padding:12px 24px;border:none;border-radius:10px;font-size:.92rem;font-weight:700;cursor:pointer;transition:opacity .15s,transform .1s;display:inline-flex;align-items:center;gap:8px;}
+.btn:hover{opacity:.88;}.btn:active{transform:scale(.97);}
+.btn-primary{background:var(--indigo);color:white;width:100%;justify-content:center;}
+.btn-secondary{background:var(--bg);color:var(--navy);border:1.5px solid var(--border);}
+.btn-success{background:var(--green);color:white;}
+.btn-row{display:flex;gap:10px;margin-top:8px;}
+.btn-sm{padding:8px 16px;font-size:.82rem;}
+.patient-chip{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:10px;padding:12px 16px;margin-bottom:20px;border:1.5px solid var(--border);}
+.patient-avatar{width:40px;height:40px;border-radius:50%;background:var(--indigo);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1rem;flex-shrink:0;}
+.patient-chip .pname{font-weight:700;font-size:.95rem;color:var(--navy);}
+.patient-chip .meta{font-size:.78rem;color:var(--muted);}
+.patient-list{max-height:220px;overflow-y:auto;border:1.5px solid var(--border);border-radius:8px;margin-top:6px;}
+.patient-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s;display:flex;align-items:center;gap:10px;}
+.patient-item:last-child{border-bottom:none;}
+.patient-item:hover{background:var(--bg);}
+.p-code{font-size:.72rem;color:var(--muted);font-family:monospace;}
+.session-progress{display:flex;gap:8px;margin-bottom:20px;width:100%;max-width:700px;}
+.progress-step{flex:1;height:6px;border-radius:3px;background:var(--border);transition:background .3s;}
+.progress-step.done{background:var(--green);}.progress-step.active{background:var(--indigo);}
+.exercise-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;}
+.exercise-tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;}
+.tag-attention{background:#ede9fe;color:var(--indigo);}
+.tag-memory{background:#fef3c7;color:#92400e;}
+.tag-mixed{background:#dcfce7;color:#166534;}
+.level-badge{font-size:.75rem;font-weight:700;color:var(--muted);background:var(--bg);padding:4px 10px;border-radius:99px;}
+.exercise-area{background:var(--bg);border-radius:12px;padding:28px;text-align:center;margin-bottom:20px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.stimulus-display{font-size:5rem;line-height:1;width:120px;height:120px;background:white;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(0,0,0,.1);transition:transform .1s;}
+.stimulus-display.flash{transform:scale(.92);}
+.vigilance-target{display:flex;align-items:center;gap:8px;font-size:.88rem;color:var(--muted);background:white;padding:8px 16px;border-radius:99px;}
+.vigilance-target strong{color:var(--navy);}
+.sequence-display{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+.seq-item{width:52px;height:52px;border-radius:10px;background:white;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;color:var(--navy);transition:all .2s;}
+.seq-item.revealed{background:var(--indigo);color:white;border-color:var(--indigo);}
+.seq-item.hidden{background:var(--bg);color:transparent;}
+.answer-grid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px;}
+.answer-btn{width:52px;height:52px;border-radius:10px;background:white;border:2px solid var(--border);font-size:1.2rem;font-weight:700;color:var(--navy);cursor:pointer;transition:all .15s;}
+.answer-btn:hover{border-color:var(--indigo);background:#ede9fe;}
+.answer-entered{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;min-height:52px;margin-bottom:8px;}
+.entered-item{width:52px;height:52px;border-radius:10px;background:var(--indigo);color:white;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;}
+.nback-display{width:100px;height:100px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:2.8rem;font-weight:800;color:white;transition:all .15s;}
+.nback-history{display:flex;gap:6px;}
+.nback-prev{width:32px;height:32px;border-radius:6px;background:white;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.9rem;font-weight:700;color:var(--muted);}
+.nback-prev.target-indicator{border-color:var(--amber);background:#fef3c7;}
+.nback-buttons{display:flex;gap:12px;}
+.nback-btn{padding:14px 28px;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer;transition:all .15s;}
+.nback-btn:active{transform:scale(.95);}
+.btn-yes{background:var(--green);color:white;}.btn-no{background:var(--bg);color:var(--navy);border:1.5px solid var(--border);}
+.live-stats{display:flex;gap:16px;margin-bottom:16px;}
+.live-stat{flex:1;background:var(--bg);border-radius:8px;padding:10px;text-align:center;}
+.live-stat .val{font-size:1.3rem;font-weight:800;color:var(--navy);}
+.live-stat .lbl{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.instruction-box{background:var(--navy);color:white;border-radius:12px;padding:20px;margin-bottom:20px;}
+.instruction-box h3{font-size:1rem;margin-bottom:8px;}
+.instruction-box p{font-size:.85rem;color:#8fa3cc;line-height:1.6;}
+.instruction-box .highlight{color:var(--amber);font-weight:700;}
+.results-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px;}
+.result-card{background:var(--bg);border-radius:10px;padding:14px;text-align:center;border-top:3px solid var(--border);}
+.result-card.good{border-top-color:var(--green);}.result-card.ok{border-top-color:var(--amber);}.result-card.low{border-top-color:var(--coral);}
+.result-card .score{font-size:1.8rem;font-weight:800;color:var(--navy);}
+.result-card .score-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
+.result-card .ex-name{font-size:.78rem;color:var(--muted);margin-top:4px;}
+.overall-score{text-align:center;padding:20px;background:linear-gradient(135deg,var(--navy),var(--blue));border-radius:12px;color:white;margin-bottom:20px;}
+.overall-score .big{font-size:3rem;font-weight:900;}
+.overall-score .label{font-size:.85rem;color:#8fa3cc;}
+.progress-bar-wrap{margin-bottom:10px;}
+.progress-bar-wrap .pb-label{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:4px;}
+.progress-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+.progress-bar-fill{height:100%;border-radius:4px;background:var(--indigo);transition:width .6s;}
+.observation-field{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:8px;font-size:.9rem;resize:vertical;min-height:80px;font-family:inherit;}
+.observation-field:focus{outline:none;border-color:var(--indigo);}
+.history-chart-wrap{position:relative;height:140px;margin-bottom:8px;}
+.no-history{text-align:center;color:var(--muted);font-size:.85rem;padding:20px;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:white;padding:12px 24px;border-radius:99px;font-size:.88rem;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;z-index:999;}
+.toast.show{opacity:1;}
+.feedback{padding:10px 20px;border-radius:99px;font-weight:700;font-size:.9rem;display:inline-block;}
+.feedback.correct{background:#dcfce7;color:var(--green);}.feedback.incorrect{background:#fee2e2;color:var(--red);}
+@media(max-width:480px){.field-row{grid-template-columns:1fr;}.results-grid{grid-template-columns:1fr;}.screen{padding:16px;}.card{padding:20px;}}
+</style>
+</head>
+<body>
+
+<!-- PANTALLA 1: INICIO -->
+<div id="screen-home" class="screen active">
+  <div class="app-header"><div class="logo">&#129504;</div><div><h1>INSM &ldquo;HD-HN&rdquo;</h1><p>Programa de Rehabilitacion Cognitiva &middot; Departamento de Rehabilitacion</p></div><div style="margin-left:auto;font-size:.72rem;font-weight:600" id="online-indicator">● En linea</div></div>
+  <div class="card">
+    <div class="card-section-label">Datos del terapeuta</div>
+    <div class="field"><label>Nombre del terapeuta</label><input type="text" id="therapist-name" placeholder="Ej: Lic. Garcia" autocomplete="off"></div>
+    <div class="field"><label>Fecha de sesion</label><input type="date" id="session-date"></div>
+  </div>
+  <div class="card">
+    <div class="card-section-label">Seleccionar paciente</div>
+    <div class="field"><label>Buscar por codigo o nombre</label><input type="text" id="patient-search" placeholder="Escribe para buscar..." oninput="filterPatients(this.value)" autocomplete="off"><div class="patient-list" id="patient-list"></div></div>
+    <div id="selected-patient-chip" style="display:none" class="patient-chip">
+      <div class="patient-avatar" id="chip-avatar">?</div>
+      <div><div class="pname" id="chip-name">-</div><div class="meta" id="chip-meta">-</div></div>
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div class="card-section-label">Paciente nuevo</div>
+      <div class="field-row">
+        <div class="field"><label>Codigo</label><input type="text" id="new-code" placeholder="PAC-001" style="text-transform:uppercase" autocomplete="off"></div>
+        <div class="field"><label>Nombre / Iniciales</label><input type="text" id="new-name" placeholder="J.M.R." autocomplete="off"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Diagnostico CIE-10</label>
+          <select id="new-dx"><option value="">Seleccionar...</option><option value="F20">F20 - Esquizofrenia</option><option value="F25">F25 - T. Esquizoafectivo</option><option value="F06">F06 - T. Mental Organico</option><option value="F70">F70 - Discapacidad Intelectual Leve</option><option value="F71">F71 - Discapacidad Intelectual Moderada</option><option value="F84">F84 - T. Espectro Autista</option><option value="F42">F42 - T. Obsesivo-Compulsivo</option><option value="F32">F32 - Episodio Depresivo</option><option value="OTRO">Otro</option></select>
+        </div>
+        <div class="field"><label>Fase actual</label>
+          <select id="new-fase"><option value="I">Fase I - Funcional</option><option value="II" selected>Fase II - Psicosocial</option><option value="III">Fase III - Sociolaboral</option><option value="IV">Fase IV - Reinsercion</option></select>
+        </div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="registerNewPatient()">+ Registrar nuevo paciente</button>
+    </div>
+  </div>
+  <div class="card" style="padding:20px"><button class="btn btn-primary" onclick="startSession()">&#9654; Iniciar sesion de ejercicios</button></div>
+</div>
+
+<!-- PANTALLA 2: INSTRUCCIONES -->
+<div id="screen-instructions" class="screen">
+  <div class="app-header"><div class="logo" id="inst-icon">&#128065;</div><div><h1 id="inst-title">Ejercicio</h1><p id="inst-subtitle">Instrucciones</p></div></div>
+  <div class="session-progress"><div class="progress-step" id="step-0"></div><div class="progress-step" id="step-1"></div><div class="progress-step" id="step-2"></div></div>
+  <div class="card">
+    <div class="instruction-box"><h3 id="inst-h3">Instrucciones</h3><p id="inst-body">-</p></div>
+    <div style="text-align:center;margin-bottom:16px"><span class="exercise-tag" id="inst-tag">-</span><span class="level-badge" id="inst-level" style="margin-left:8px">Nivel 1</span></div>
+    <button class="btn btn-primary" onclick="beginExercise()">Entendido - comenzar &#9654;</button>
+  </div>
+</div>
+
+<!-- PANTALLA 3A: VIGILANCIA -->
+<div id="screen-vigilance" class="screen">
+  <div class="app-header"><div class="logo">&#128065;</div><div><h1>Atencion Sostenida</h1><p id="vig-patient-label">Paciente</p></div></div>
+  <div class="session-progress"><div class="progress-step" id="sp-v0"></div><div class="progress-step" id="sp-v1"></div><div class="progress-step" id="sp-v2"></div></div>
+  <div class="card">
+    <div class="exercise-header"><span class="exercise-tag tag-attention">Atencion sostenida</span><span class="level-badge" id="vig-level-badge">Nivel 1</span></div>
+    <div class="live-stats">
+      <div class="live-stat"><div class="val" id="vig-hits">0</div><div class="lbl">Aciertos</div></div>
+      <div class="live-stat"><div class="val" id="vig-misses">0</div><div class="lbl">Omisiones</div></div>
+      <div class="live-stat"><div class="val" id="vig-false">0</div><div class="lbl">Falsas alarmas</div></div>
+      <div class="live-stat"><div class="val" id="vig-trial">0/20</div><div class="lbl">Estimulos</div></div>
+    </div>
+    <div class="exercise-area">
+      <div class="vigilance-target">Presiona SI solo cuando veas: <strong id="vig-target-display">&#128308;</strong></div>
+      <div class="stimulus-display" id="vig-stimulus">-</div>
+      <div id="vig-feedback" style="height:32px"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" style="flex:2" onclick="vigilanceResponse(true)">&#10003; SI - es el objetivo</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="vigilanceResponse(false)">&#10005; NO</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA 3B: SECUENCIA -->
+<div id="screen-sequence" class="screen">
+  <div class="app-header"><div class="logo">&#128290;</div><div><h1>Memoria de Trabajo</h1><p id="seq-patient-label">Paciente</p></div></div>
+  <div class="session-progress"><div class="progress-step" id="sp-s0"></div><div class="progress-step" id="sp-s1"></div><div class="progress-step" id="sp-s2"></div></div>
+  <div class="card">
+    <div class="exercise-header"><span class="exercise-tag tag-memory">Memoria de trabajo</span><span class="level-badge" id="seq-level-badge">Nivel 1</span></div>
+    <div class="live-stats">
+      <div class="live-stat"><div class="val" id="seq-correct">0</div><div class="lbl">Correctas</div></div>
+      <div class="live-stat"><div class="val" id="seq-errors">0</div><div class="lbl">Errores</div></div>
+      <div class="live-stat"><div class="val" id="seq-span">-</div><div class="lbl">Span max</div></div>
+      <div class="live-stat"><div class="val" id="seq-round">1/6</div><div class="lbl">Ronda</div></div>
+    </div>
+    <div class="exercise-area" id="seq-area">
+      <p id="seq-instruction" style="font-size:.9rem;color:var(--muted)">Observa la secuencia...</p>
+      <div class="sequence-display" id="seq-display"></div>
+      <div id="seq-answer-section" style="display:none;width:100%">
+        <p style="font-size:.82rem;color:var(--muted);margin-bottom:8px">Repite en orden <strong>INVERSO</strong>:</p>
+        <div class="answer-entered" id="seq-entered"></div>
+        <div class="answer-grid" id="seq-buttons"></div>
+        <button class="btn btn-secondary btn-sm" onclick="seqClear()" style="margin-top:8px">Borrar</button>
+      </div>
+      <div id="seq-feedback" style="height:32px;display:flex;align-items:center;justify-content:center"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA 3C: NBACK -->
+<div id="screen-nback" class="screen">
+  <div class="app-header"><div class="logo">&#128257;</div><div><h1>Atencion + Memoria</h1><p id="nb-patient-label">Paciente</p></div></div>
+  <div class="session-progress"><div class="progress-step" id="sp-n0"></div><div class="progress-step" id="sp-n1"></div><div class="progress-step" id="sp-n2"></div></div>
+  <div class="card">
+    <div class="exercise-header"><span class="exercise-tag tag-mixed">Atencion + Memoria</span><span class="level-badge" id="nb-level-badge">1-back</span></div>
+    <div class="live-stats">
+      <div class="live-stat"><div class="val" id="nb-hits">0</div><div class="lbl">Aciertos</div></div>
+      <div class="live-stat"><div class="val" id="nb-errors">0</div><div class="lbl">Errores</div></div>
+      <div class="live-stat"><div class="val" id="nb-pct">-</div><div class="lbl">Precision</div></div>
+      <div class="live-stat"><div class="val" id="nb-trial">0/20</div><div class="lbl">Ensayos</div></div>
+    </div>
+    <div class="exercise-area">
+      <div id="nb-history" class="nback-history"></div>
+      <div class="nback-display" id="nb-display" style="background:var(--indigo)">?</div>
+      <p id="nb-prompt" style="font-size:.85rem;color:var(--muted)">Coincide con el anterior?</p>
+      <div id="nb-feedback" style="height:32px;display:flex;align-items:center;justify-content:center"></div>
+      <div class="nback-buttons" id="nb-buttons">
+        <button class="nback-btn btn-yes" onclick="nbackResponse(true)">&#10003; SI - coincide</button>
+        <button class="nback-btn btn-no" onclick="nbackResponse(false)">&#10005; NO</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PANTALLA 4: RESULTADOS -->
+<div id="screen-results" class="screen">
+  <div class="app-header"><div class="logo">&#128202;</div><div><h1>Resumen de Sesion</h1><p id="res-patient-label">Paciente &middot; Fecha</p></div></div>
+  <div class="card">
+    <div class="overall-score"><div class="label">Puntuacion global de la sesion</div><div class="big" id="res-global-score">-</div><div class="label" id="res-global-label">-</div></div>
+    <div class="results-grid" id="results-grid"></div>
+    <div class="card-section-label" style="margin-top:8px">Detalle por ejercicio</div>
+    <div id="results-detail"></div>
+    <div style="margin-top:16px">
+      <div class="card-section-label">Evolucion historica del paciente</div>
+      <div class="history-chart-wrap"><canvas id="history-chart"></canvas><div class="no-history" id="no-history-msg" style="display:none">Primera sesion - el grafico se construira en las proximas sesiones</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-section-label">Observaciones del terapeuta</div>
+    <div class="field"><textarea class="observation-field" id="observation-input" placeholder="Anota aqui cualquier observacion clinica relevante de la sesion..."></textarea></div>
+    <div class="card-section-label" style="margin-top:12px">Nivel para la proxima sesion</div>
+    <div id="level-recommendation" style="padding:10px;background:var(--bg);border-radius:8px;font-size:.85rem;color:var(--navy);margin-bottom:16px"></div>
+    <div class="btn-row">
+      <button class="btn btn-success" onclick="saveAndDownloadPDF()" style="flex:2">&#11015; Guardar y descargar reporte</button>
+      <button class="btn btn-secondary" onclick="goHome()" style="flex:1">Nueva sesion</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+
+// ── SUPABASE CONFIG ──────────────────────────────────────────────
+const SB_URL = 'https://tstwkeqxuuiiireicmbr.supabase.co';
+const SB_KEY = 'sb_publishable_R0jY0iuD2jDge05QzFRviw_bbRVRP2N';
+
+async function sbFetch(path, method='GET', body=null) {
+  try {
+    const opts = {
+      method,
+      headers: {
+        'apikey': SB_KEY,
+        'Authorization': 'Bearer ' + SB_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': method==='POST' ? 'resolution=merge-duplicates' : ''
+      }
+    };
+    if(body) opts.body = JSON.stringify(body);
+    const res = await fetch(SB_URL + path, opts);
+    if(!res.ok) throw new Error(await res.text());
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  } catch(e) {
+    console.warn('Supabase error:', e.message);
+    return null;
+  }
+}
+
+function isOnline() { return navigator.onLine; }
+
+// Cola de sincronizacion pendiente
+function getPendingSync() { return JSON.parse(localStorage.getItem('cognirehab_pending')||'[]'); }
+function addPendingSync(item) { const p=getPendingSync(); p.push(item); localStorage.setItem('cognirehab_pending',JSON.stringify(p)); }
+function clearPendingSync() { localStorage.setItem('cognirehab_pending','[]'); }
+
+async function syncPending() {
+  const pending = getPendingSync();
+  if(!pending.length || !isOnline()) return;
+  let synced = 0;
+  for(const item of pending) {
+    let ok = null;
+    if(item.type==='paciente') {
+      ok = await sbFetch('/rest/v1/pacientes', 'POST', item.data);
+    } else if(item.type==='sesion') {
+      ok = await sbFetch('/rest/v1/sesiones', 'POST', item.data);
+    }
+    if(ok !== null) synced++;
+  }
+  if(synced === pending.length) { clearPendingSync(); showToast('Sincronizado con la base de datos (' + synced + ' registros)'); }
+  else if(synced > 0) { showToast(synced + ' registros sincronizados'); }
+}
+
+async function syncPatientToSB(p) {
+  if(!isOnline()) { addPendingSync({type:'paciente', data:p}); return; }
+  const ok = await sbFetch('/rest/v1/pacientes', 'POST', p);
+  if(ok===null) addPendingSync({type:'paciente', data:p});
+}
+
+async function syncSessionToSB(s) {
+  const sbSession = {
+    id: s.id, patient_code: s.patientCode, patient_name: s.patientName,
+    therapist: s.therapist, date: s.date, global_score: s.globalScore,
+    results: s.results, observation: s.observation,
+    next_levels: s.nextLevels, duration: s.duration
+  };
+  if(!isOnline()) { addPendingSync({type:'sesion', data:sbSession}); return; }
+  const ok = await sbFetch('/rest/v1/sesiones', 'POST', sbSession);
+  if(ok===null) addPendingSync({type:'sesion', data:sbSession});
+}
+
+// Indicador de estado de conexion
+function updateOnlineIndicator() {
+  const ind = document.getElementById('online-indicator');
+  if(!ind) return;
+  const pending = getPendingSync().length;
+  if(isOnline() && pending===0) { ind.textContent='● En linea'; ind.style.color='#16a34a'; }
+  else if(isOnline() && pending>0) { ind.textContent='↑ Sincronizando...'; ind.style.color='#d97706'; syncPending(); }
+  else { ind.textContent='○ Sin conexion (guardando local)'; ind.style.color='#dc2626'; }
+}
+
+window.addEventListener('online',  () => { updateOnlineIndicator(); syncPending(); });
+window.addEventListener('offline', () => updateOnlineIndicator());
+
+const STATE={therapist:'',sessionDate:'',patient:null,currentExerciseIdx:0,exerciseOrder:[],results:[],sessionStartTime:null,_nextLevels:{},_globalScore:0};
+const VIG_STIMULI={1:{items:['🔴','🔵','🟡','🟢'],target:'🔴'},2:{items:['🔴','🔵','🟡','🟢','🟠','⭐'],target:'⭐'},3:{items:['🔴','🔵','🟡','🟢','🟠','⭐','🔷','🔶'],target:'🔷'}};
+const SEQ_DIGITS=[1,2,3,4,5,6,7,8,9];
+const NB_ITEMS={1:{items:['🍎','🐶','🌞','🏠','🎵'],n:1},2:{items:['🍎','🐶','🌞','🏠','🎵','🌈'],n:1},3:{items:['🍎','🐶','🌞','🏠','🎵','🌈','⚡'],n:2}};
+const EXERCISE_META={
+  vigilance:{icon:'👁️',title:'Atencion Sostenida',subtitle:'Vigilancia de senales',tag:'Atencion sostenida',tagClass:'tag-attention',h3:'Como funciona este ejercicio?',body:'Veras una serie de figuras una a una. Solo presiona <span class="highlight">SI</span> cuando aparezca la figura objetivo indicada. Para las demas, presiona NO.'},
+  sequence:{icon:'🔢',title:'Memoria de Trabajo',subtitle:'Secuencia inversa',tag:'Memoria de trabajo',tagClass:'tag-memory',h3:'Como funciona este ejercicio?',body:'Veras una secuencia de numeros uno a uno. Cuando terminen, <span class="highlight">repite los numeros en orden inverso</span> (del ultimo al primero).'},
+  nback:{icon:'🔁',title:'Atencion + Memoria',subtitle:'Comparacion N-atras',tag:'Atencion + Memoria',tagClass:'tag-mixed',h3:'Como funciona este ejercicio?',body:'Veras figuras una a una. Indica si <span class="highlight">la figura actual es igual a la que aparecio justo antes</span>.'}
+};
+function getPatients(){return JSON.parse(localStorage.getItem('cognirehab_patients')||'[]');}
+function savePatients(a){localStorage.setItem('cognirehab_patients',JSON.stringify(a));}
+function getSessions(){return JSON.parse(localStorage.getItem('cognirehab_sessions')||'[]');}
+function saveSessions(a){localStorage.setItem('cognirehab_sessions',JSON.stringify(a));}
+function getPatientSessions(c){return getSessions().filter(s=>s.patientCode===c);}
+function getPatientLevels(c){const s=getPatientSessions(c);if(!s.length)return{vigilance:1,sequence:1,nback:1};const l=s[s.length-1];return l.nextLevels||{vigilance:1,sequence:1,nback:1};}
+let selectedPatient=null;
+window.onload=()=>{const t=new Date().toISOString().split('T')[0];document.getElementById('session-date').value=t;renderPatientList('');updateOnlineIndicator();syncPending();};
+function renderPatientList(q){
+  const list=document.getElementById('patient-list');
+  const ps=getPatients();
+  const f=q?ps.filter(p=>p.code.toLowerCase().includes(q.toLowerCase())||p.name.toLowerCase().includes(q.toLowerCase())):ps;
+  if(!f.length){list.innerHTML='<div style="padding:12px;text-align:center;color:var(--muted);font-size:.82rem">No hay pacientes registrados</div>';return;}
+  list.innerHTML=f.map(p=>`<div class="patient-item" onclick="selectPatient('${p.code}')"><div style="width:32px;height:32px;border-radius:50%;background:var(--indigo);color:white;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;flex-shrink:0">${p.name.charAt(0).toUpperCase()}</div><div><div style="font-weight:600;font-size:.88rem">${p.name}</div><div class="p-code">${p.code} · ${p.dx} · Fase ${p.fase}</div></div></div>`).join('');
+}
+function filterPatients(q){renderPatientList(q);}
+function selectPatient(code){
+  const p=getPatients().find(x=>x.code===code);if(!p)return;
+  selectedPatient=p;
+  document.getElementById('selected-patient-chip').style.display='flex';
+  document.getElementById('chip-avatar').textContent=p.name.charAt(0).toUpperCase();
+  document.getElementById('chip-name').textContent=p.name;
+  document.getElementById('chip-meta').textContent=`${p.code} · ${p.dx} · Fase ${p.fase} · ${getPatientSessions(p.code).length} sesiones previas`;
+  document.getElementById('patient-search').value=p.name;
+  showToast('Paciente: '+p.name);
+}
+function registerNewPatient(){
+  const code=document.getElementById('new-code').value.trim().toUpperCase();
+  const name=document.getElementById('new-name').value.trim();
+  const dx=document.getElementById('new-dx').value;
+  const fase=document.getElementById('new-fase').value;
+  if(!code||!name||!dx){showToast('Completa codigo, nombre y diagnostico');return;}
+  const ps=getPatients();
+  if(ps.find(p=>p.code===code)){showToast('Ese codigo ya existe');return;}
+  const np={code,name,dx,fase,createdAt:new Date().toISOString()};
+  ps.push(np);savePatients(ps);renderPatientList('');selectPatient(code);syncPatientToSB(np);
+  document.getElementById('new-code').value='';document.getElementById('new-name').value='';document.getElementById('new-dx').value='';
+  showToast('Paciente '+name+' registrado');
+}
+function startSession(){
+  const th=document.getElementById('therapist-name').value.trim();
+  const dt=document.getElementById('session-date').value;
+  if(!th){showToast('Ingresa el nombre del terapeuta');return;}
+  if(!selectedPatient){showToast('Selecciona un paciente primero');return;}
+  STATE.therapist=th;STATE.sessionDate=dt;STATE.patient=selectedPatient;
+  STATE.currentExerciseIdx=0;STATE.results=[];STATE.sessionStartTime=Date.now();
+  const sc=getPatientSessions(selectedPatient.code).length;
+  const rots=[['vigilance','sequence','nback'],['sequence','nback','vigilance'],['nback','vigilance','sequence']];
+  STATE.exerciseOrder=rots[sc%3];
+  showInstructions();
+}
+function showInstructions(){
+  const type=STATE.exerciseOrder[STATE.currentExerciseIdx];
+  const meta=EXERCISE_META[type];
+  const lv=getPatientLevels(STATE.patient.code)[type]||1;
+  document.getElementById('inst-icon').textContent=meta.icon;
+  document.getElementById('inst-title').textContent=meta.title;
+  document.getElementById('inst-subtitle').textContent=`Ejercicio ${STATE.currentExerciseIdx+1} de 3`;
+  document.getElementById('inst-h3').textContent=meta.h3;
+  document.getElementById('inst-body').innerHTML=meta.body;
+  document.getElementById('inst-tag').className='exercise-tag '+meta.tagClass;
+  document.getElementById('inst-tag').textContent=meta.tag;
+  document.getElementById('inst-level').textContent='Nivel '+lv;
+  updateProgressBar('inst');showScreen('screen-instructions');
+}
+function beginExercise(){
+  const type=STATE.exerciseOrder[STATE.currentExerciseIdx];
+  if(type==='vigilance')startVigilance();
+  else if(type==='sequence')startSequence();
+  else startNback();
+}
+// ─── VIGILANCE ──────────────────────────────────────────────────
+let vigState={};
+function startVigilance(){
+  const lv=getPatientLevels(STATE.patient.code).vigilance||1;
+  const cfg=VIG_STIMULI[Math.min(lv,3)];const TOTAL=20;
+  const seq=[];
+  for(let i=0;i<TOTAL;i++){if(Math.random()<0.3)seq.push(cfg.target);else{const o=cfg.items.filter(x=>x!==cfg.target);seq.push(o[Math.floor(Math.random()*o.length)]);}}
+  vigState={lv,cfg,seq,idx:0,hits:0,misses:0,falseAlarms:0,waitingResponse:false,stimulusTimer:null,responseTimer:null,responseTimes:[],trialStart:null,currentIsTarget:false};
+  document.getElementById('vig-patient-label').textContent=STATE.patient.name;
+  document.getElementById('vig-level-badge').textContent='Nivel '+lv;
+  document.getElementById('vig-target-display').textContent=cfg.target;
+  ['vig-hits','vig-misses','vig-false'].forEach(id=>{document.getElementById(id).textContent='0';});
+  document.getElementById('vig-trial').textContent='0/'+TOTAL;
+  document.getElementById('vig-feedback').innerHTML='';
+  updateProgressBar('vig');showScreen('screen-vigilance');
+  setTimeout(vigNextStimulus,800);
+}
+function vigNextStimulus(){
+  if(vigState.idx>=vigState.seq.length){vigFinish();return;}
+  const stim=vigState.seq[vigState.idx];
+  const isTgt=stim===vigState.cfg.target;
+  const disp=document.getElementById('vig-stimulus');
+  disp.textContent=stim;disp.classList.add('flash');setTimeout(()=>disp.classList.remove('flash'),100);
+  vigState.waitingResponse=true;vigState.currentIsTarget=isTgt;vigState.trialStart=Date.now();
+  document.getElementById('vig-trial').textContent=(vigState.idx+1)+'/'+vigState.seq.length;
+  const tout=vigState.lv===1?3000:vigState.lv===2?2500:2000;
+  vigState.responseTimer=setTimeout(()=>{
+    if(vigState.waitingResponse){
+      if(vigState.currentIsTarget){vigState.misses++;document.getElementById('vig-misses').textContent=vigState.misses;showFeedback('vig-feedback',false,'Omision');}
+      vigState.waitingResponse=false;vigState.idx++;setTimeout(vigNextStimulus,400);
+    }
+  },tout);
+}
+function vigilanceResponse(isYes){
+  if(!vigState.waitingResponse)return;
+  clearTimeout(vigState.responseTimer);
+  const rt=Date.now()-vigState.trialStart;vigState.waitingResponse=false;
+  const isTgt=vigState.currentIsTarget;
+  if(isYes&&isTgt){vigState.hits++;vigState.responseTimes.push(rt);document.getElementById('vig-hits').textContent=vigState.hits;showFeedback('vig-feedback',true,'Correcto!');}
+  else if(isYes&&!isTgt){vigState.falseAlarms++;document.getElementById('vig-false').textContent=vigState.falseAlarms;showFeedback('vig-feedback',false,'Falsa alarma');}
+  else if(!isYes&&isTgt){vigState.misses++;document.getElementById('vig-misses').textContent=vigState.misses;showFeedback('vig-feedback',false,'Omision');}
+  else{showFeedback('vig-feedback',true,'Correcto');}
+  vigState.idx++;setTimeout(vigNextStimulus,500);
+}
+function vigFinish(){
+  const targets=vigState.seq.filter(x=>x===vigState.cfg.target).length;
+  const accuracy=targets>0?Math.round((vigState.hits/targets)*100):0;
+  const avgRT=vigState.responseTimes.length?Math.round(vigState.responseTimes.reduce((a,b)=>a+b,0)/vigState.responseTimes.length):0;
+  const score=Math.max(0,Math.round(accuracy-vigState.falseAlarms*5));
+  STATE.results.push({type:'vigilance',name:'Atencion Sostenida',icon:'👁️',tagClass:'tag-attention',level:vigState.lv,score,accuracy,details:{hits:vigState.hits,misses:vigState.misses,falseAlarms:vigState.falseAlarms,avgRT,targets,total:vigState.seq.length}});
+  nextExerciseOrResults();
+}
+// ─── SEQUENCE ────────────────────────────────────────────────────
+let seqState={};
+function startSequence(){
+  const lv=getPatientLevels(STATE.patient.code).sequence||1;
+  const startSpan=lv===1?2:lv===2?3:4;
+  seqState={lv,currentSpan:startSpan,round:0,totalRounds:6,correct:0,errors:0,maxSpan:0,currentSeq:[],entered:[],phase:'showing'};
+  document.getElementById('seq-patient-label').textContent=STATE.patient.name;
+  document.getElementById('seq-level-badge').textContent='Nivel '+lv;
+  ['seq-correct','seq-errors'].forEach(id=>{document.getElementById(id).textContent='0';});
+  document.getElementById('seq-span').textContent='-';document.getElementById('seq-round').textContent='1/'+seqState.totalRounds;
+  updateProgressBar('seq');showScreen('screen-sequence');setTimeout(seqNewRound,600);
+}
+function seqNewRound(){
+  if(seqState.round>=seqState.totalRounds){seqFinish();return;}
+  seqState.round++;seqState.entered=[];
+  document.getElementById('seq-round').textContent=seqState.round+'/'+seqState.totalRounds;
+  document.getElementById('seq-instruction').textContent='Observa la secuencia...';
+  document.getElementById('seq-answer-section').style.display='none';
+  document.getElementById('seq-feedback').innerHTML='';
+  const seq=[];const av=[...SEQ_DIGITS];
+  for(let i=0;i<seqState.currentSpan;i++){const idx=Math.floor(Math.random()*av.length);seq.push(av.splice(idx,1)[0]);}
+  seqState.currentSeq=seq;
+  const disp=document.getElementById('seq-display');
+  // Mostrar slots vacios al inicio
+  disp.innerHTML=seq.map(()=>'<div class="seq-item">?</div>').join('');
+  const items=disp.querySelectorAll('.seq-item');
+  let i=0;
+  function showItem(){
+    if(i>=seq.length){
+      // Secuencia terminada: ocultar todos y mostrar botones
+      document.getElementById('seq-instruction').textContent='Ahora repite en orden INVERSO:';
+      Array.from(items).forEach(el=>{el.textContent='?';el.classList.remove('revealed');el.style.background='var(--bg)';el.style.color='transparent';});
+      seqShowAnswerButtons();
+      return;
+    }
+    // Mostrar item actual con highlight
+    items[i].textContent=seq[i];
+    items[i].classList.add('revealed');
+    items[i].style.background='';
+    items[i].style.color='';
+    // Despues de 750ms ocultar este y mostrar el siguiente
+    setTimeout(()=>{
+      items[i].classList.remove('revealed');
+      items[i].style.background='var(--bg)';
+      items[i].style.color='transparent';
+      i++;
+      setTimeout(showItem,300);
+    },750);
+  }
+  setTimeout(showItem,600);
+}
+function seqShowAnswerButtons(){
+  document.getElementById('seq-answer-section').style.display='block';
+  document.getElementById('seq-buttons').innerHTML=SEQ_DIGITS.map(d=>`<button class="answer-btn" onclick="seqEnter(${d})">${d}</button>`).join('');
+  renderEntered();
+}
+function seqEnter(d){
+  if(seqState.entered.length>=seqState.currentSeq.length)return;
+  seqState.entered.push(d);renderEntered();
+  if(seqState.entered.length===seqState.currentSeq.length)setTimeout(seqCheckAnswer,200);
+}
+function seqClear(){seqState.entered=[];renderEntered();}
+function renderEntered(){
+  document.getElementById('seq-entered').innerHTML=seqState.entered.map(d=>`<div class="entered-item">${d}</div>`).join('')+Array(seqState.currentSeq.length-seqState.entered.length).fill('<div class="entered-item" style="background:var(--border);color:transparent">?</div>').join('');
+}
+function seqCheckAnswer(){
+  const correct=[...seqState.currentSeq].reverse();
+  const ok=JSON.stringify(seqState.entered)===JSON.stringify(correct);
+  if(ok){seqState.correct++;seqState.maxSpan=Math.max(seqState.maxSpan,seqState.currentSpan);document.getElementById('seq-correct').textContent=seqState.correct;document.getElementById('seq-span').textContent=seqState.maxSpan;showFeedback('seq-feedback',true,'Correcto! ('+seqState.currentSpan+' digitos)');if(seqState.correct%2===0)seqState.currentSpan=Math.min(seqState.currentSpan+1,9);}
+  else{seqState.errors++;document.getElementById('seq-errors').textContent=seqState.errors;showFeedback('seq-feedback',false,'Incorrecto. Era: '+[...seqState.currentSeq].reverse().join(' - '));if(seqState.errors%2===0&&seqState.currentSpan>2)seqState.currentSpan--;}
+  setTimeout(seqNewRound,1800);
+}
+function seqFinish(){
+  const accuracy=Math.round((seqState.correct/seqState.totalRounds)*100);
+  STATE.results.push({type:'sequence',name:'Memoria de Trabajo',icon:'🔢',tagClass:'tag-memory',level:seqState.lv,score:accuracy,accuracy,details:{correct:seqState.correct,errors:seqState.errors,maxSpan:seqState.maxSpan,totalRounds:seqState.totalRounds}});
+  nextExerciseOrResults();
+}
+// ─── NBACK ──────────────────────────────────────────────────────
+let nbState={};
+function startNback(){
+  const lv=getPatientLevels(STATE.patient.code).nback||1;
+  const cfg=NB_ITEMS[Math.min(lv,3)];const TOTAL=20;const n=cfg.n;
+  const seq=[];
+  for(let i=0;i<TOTAL;i++){if(i>=n&&Math.random()<0.3){seq.push(seq[i-n]);}else{let item;do{item=cfg.items[Math.floor(Math.random()*cfg.items.length)];}while(i>=n&&item===seq[i-n]);seq.push(item);}}
+  nbState={lv,n,cfg,seq,idx:0,hits:0,errors:0,total:0,history:[],waitingResponse:false,timer:null,trialStart:null,currentIsMatch:false};
+  document.getElementById('nb-patient-label').textContent=STATE.patient.name;
+  document.getElementById('nb-level-badge').textContent=n+'-back';
+  ['nb-hits','nb-errors'].forEach(id=>{document.getElementById(id).textContent='0';});
+  document.getElementById('nb-pct').textContent='-';document.getElementById('nb-trial').textContent='0/'+TOTAL;
+  document.getElementById('nb-history').innerHTML='';document.getElementById('nb-display').textContent='?';document.getElementById('nb-feedback').innerHTML='';
+  updateProgressBar('nb');showScreen('screen-nback');setTimeout(nbNext,600);
+}
+function nbNext(){
+  if(nbState.idx>=nbState.seq.length){nbFinish();return;}
+  const item=nbState.seq[nbState.idx];
+  const isMatch=nbState.idx>=nbState.n&&item===nbState.seq[nbState.idx-nbState.n];
+  const disp=document.getElementById('nb-display');
+  disp.textContent=item;const hue=(nbState.idx*47)%360;disp.style.background=`hsl(${hue},60%,42%)`;
+  document.getElementById('nb-trial').textContent=(nbState.idx+1)+'/'+nbState.seq.length;
+  nbState.history.push(item);
+  const hist=document.getElementById('nb-history');
+  const recent=nbState.history.slice(-5);
+  hist.innerHTML=recent.map((x,i)=>`<div class="nback-prev ${i===recent.length-1-nbState.n?'target-indicator':''}">${x}</div>`).join('');
+  if(nbState.idx<nbState.n){
+    document.getElementById('nb-prompt').textContent='Memoriza esta figura...';
+    document.getElementById('nb-buttons').style.opacity='0.3';document.getElementById('nb-buttons').style.pointerEvents='none';
+    nbState.idx++;setTimeout(nbNext,1500);return;
+  }
+  document.getElementById('nb-prompt').textContent='Es igual a la figura de hace '+nbState.n+' posicion(es)?';
+  document.getElementById('nb-buttons').style.opacity='1';document.getElementById('nb-buttons').style.pointerEvents='auto';
+  nbState.waitingResponse=true;nbState.currentIsMatch=isMatch;nbState.trialStart=Date.now();nbState.total++;
+  const tout=nbState.lv===1?4000:nbState.lv===2?3500:3000;
+  nbState.timer=setTimeout(()=>{if(nbState.waitingResponse){nbState.waitingResponse=false;if(nbState.currentIsMatch){nbState.errors++;showFeedback('nb-feedback',false,'Tiempo agotado');}nbState.idx++;updateNbStats();setTimeout(nbNext,400);}},tout);
+}
+function nbackResponse(isYes){
+  if(!nbState.waitingResponse)return;clearTimeout(nbState.timer);nbState.waitingResponse=false;
+  if(isYes===nbState.currentIsMatch){nbState.hits++;showFeedback('nb-feedback',true,'Correcto!');}
+  else{nbState.errors++;showFeedback('nb-feedback',false,'Incorrecto');}
+  nbState.idx++;updateNbStats();setTimeout(nbNext,600);
+}
+function updateNbStats(){
+  document.getElementById('nb-hits').textContent=nbState.hits;document.getElementById('nb-errors').textContent=nbState.errors;
+  const pct=nbState.total>0?Math.round(nbState.hits/nbState.total*100):0;document.getElementById('nb-pct').textContent=pct+'%';
+}
+function nbFinish(){
+  const accuracy=nbState.total>0?Math.round((nbState.hits/nbState.total)*100):0;
+  STATE.results.push({type:'nback',name:'Atencion + Memoria',icon:'🔁',tagClass:'tag-mixed',level:nbState.lv,score:accuracy,accuracy,details:{hits:nbState.hits,errors:nbState.errors,total:nbState.total,n:nbState.n}});
+  nextExerciseOrResults();
+}
+function nextExerciseOrResults(){STATE.currentExerciseIdx++;if(STATE.currentExerciseIdx<3)showInstructions();else showResults();}
+// ─── RESULTADOS ──────────────────────────────────────────────────
+let historyChart=null;
+function showResults(){
+  const p=STATE.patient;
+  const date=new Date(STATE.sessionDate).toLocaleDateString('es-PE',{day:'2-digit',month:'long',year:'numeric'});
+  document.getElementById('res-patient-label').textContent=p.name+' · '+date+' · Terapeuta: '+STATE.therapist;
+  const gs=Math.round(STATE.results.reduce((s,r)=>s+r.score,0)/STATE.results.length);
+  document.getElementById('res-global-score').textContent=gs+'%';
+  document.getElementById('res-global-label').textContent=gs>=80?'Rendimiento alto - considerar subir nivel':gs>=60?'Rendimiento adecuado - mantener nivel':'Rendimiento bajo - considerar refuerzo';
+  const grid=document.getElementById('results-grid');
+  grid.innerHTML=STATE.results.map(r=>{const cls=r.score>=80?'good':r.score>=60?'ok':'low';return`<div class="result-card ${cls}"><div style="font-size:1.4rem">${r.icon}</div><div class="score">${r.score}%</div><div class="score-label">Puntuacion</div><div class="ex-name">${r.name}</div><div style="font-size:.72rem;color:var(--muted);margin-top:4px">Nivel ${r.level}</div></div>`;}).join('');
+  const detail=document.getElementById('results-detail');
+  detail.innerHTML=STATE.results.map(r=>{
+    let lines='';
+    if(r.type==='vigilance'){lines=`<div class="progress-bar-wrap"><div class="pb-label"><span>Aciertos</span><span>${r.details.hits}/${r.details.targets}</span></div><div class="progress-bar"><div class="progress-bar-fill" style="width:${r.accuracy}%;background:var(--green)"></div></div></div><div class="progress-bar-wrap"><div class="pb-label"><span>Falsas alarmas</span><span>${r.details.falseAlarms}</span></div><div class="progress-bar"><div class="progress-bar-fill" style="width:${Math.min(r.details.falseAlarms*10,100)}%;background:var(--coral)"></div></div></div><div style="font-size:.8rem;color:var(--muted);margin-top:4px">Tiempo de reaccion promedio: <strong>${r.details.avgRT}ms</strong></div>`;}
+    else if(r.type==='sequence'){lines=`<div class="progress-bar-wrap"><div class="pb-label"><span>Correctas</span><span>${r.details.correct}/${r.details.totalRounds}</span></div><div class="progress-bar"><div class="progress-bar-fill" style="width:${r.accuracy}%"></div></div></div><div style="font-size:.8rem;color:var(--muted);margin-top:4px">Span maximo: <strong>${r.details.maxSpan} digitos</strong></div>`;}
+    else{lines=`<div class="progress-bar-wrap"><div class="pb-label"><span>Aciertos</span><span>${r.details.hits}/${r.details.total}</span></div><div class="progress-bar"><div class="progress-bar-fill" style="width:${r.accuracy}%"></div></div></div><div style="font-size:.8rem;color:var(--muted);margin-top:4px">Modalidad: <strong>${r.details.n}-back</strong></div>`;}
+    return`<div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:10px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span style="font-size:1.1rem">${r.icon}</span><strong style="font-size:.88rem">${r.name}</strong><span class="exercise-tag ${r.tagClass}" style="margin-left:auto;font-size:.65rem">${r.score}%</span></div>${lines}</div>`;
+  }).join('');
+  const recs=STATE.results.map(r=>{if(r.score>=80)return`${r.icon} ${r.name}: <strong style="color:var(--green)">Subir a nivel ${Math.min(r.level+1,3)}</strong>`;if(r.score<50)return`${r.icon} ${r.name}: <strong style="color:var(--coral)">Mantener nivel ${r.level} con refuerzo</strong>`;return`${r.icon} ${r.name}: <strong>Mantener nivel ${r.level}</strong>`;});
+  document.getElementById('level-recommendation').innerHTML=recs.join('<br>');
+  const nextLevels={};
+  STATE.results.forEach(r=>{nextLevels[r.type]=r.score>=80?Math.min(r.level+1,3):r.score<50?Math.max(r.level-1,1):r.level;});
+  const prevSessions=getPatientSessions(p.code);
+  const noH=document.getElementById('no-history-msg');
+  if(prevSessions.length===0){noH.style.display='block';document.getElementById('history-chart').style.display='none';}
+  else{
+    noH.style.display='none';document.getElementById('history-chart').style.display='block';
+    const labels=prevSessions.map(s=>s.date.split('-').slice(1).join('/'));
+    const vS=prevSessions.map(s=>{const r=s.results.find(x=>x.type==='vigilance');return r?r.score:null;});
+    const qS=prevSessions.map(s=>{const r=s.results.find(x=>x.type==='sequence');return r?r.score:null;});
+    const nS=prevSessions.map(s=>{const r=s.results.find(x=>x.type==='nback');return r?r.score:null;});
+    if(historyChart)historyChart.destroy();
+    historyChart=new Chart(document.getElementById('history-chart'),{type:'line',data:{labels,datasets:[{label:'Atencion',data:vS,borderColor:'#4b3fe5',backgroundColor:'rgba(75,63,229,.1)',tension:0.3,pointRadius:4},{label:'Memoria',data:qS,borderColor:'#ff9424',backgroundColor:'rgba(255,148,36,.1)',tension:0.3,pointRadius:4},{label:'N-back',data:nS,borderColor:'#16a34a',backgroundColor:'rgba(22,163,74,.1)',tension:0.3,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{min:0,max:100,grid:{color:'#f0f2f8'},ticks:{font:{size:10}}},x:{grid:{display:false},ticks:{font:{size:10}}}},plugins:{legend:{labels:{font:{size:11},boxWidth:12}}}}});
+  }
+  STATE._nextLevels=nextLevels;STATE._globalScore=gs;
+  showScreen('screen-results');
+}
+function saveAndDownloadPDF(){
+  const obs=document.getElementById('observation-input').value.trim();
+  const sd={id:Date.now().toString(),patientCode:STATE.patient.code,patientName:STATE.patient.name,therapist:STATE.therapist,date:STATE.sessionDate,results:STATE.results,globalScore:STATE._globalScore,observation:obs,nextLevels:STATE._nextLevels,duration:Math.round((Date.now()-STATE.sessionStartTime)/60000)};
+  const ss=getSessions();ss.push(sd);saveSessions(ss);showToast('Sesion guardada');syncSessionToSB(sd);
+  generatePDFReport(sd);
+}
+function generatePDFReport(session){
+  const p=STATE.patient;
+  const prevSessions=getPatientSessions(p.code);
+  const sessionNum=prevSessions.length;
+  const date=new Date(session.date).toLocaleDateString('es-PE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+  const sC=s=>s>=80?'#16a34a':s>=60?'#d97706':'#dc2626';
+  const sL=s=>s>=80?'Alto':s>=60?'Adecuado':'Bajo';
+  const exRows=session.results.map(r=>{let det='';if(r.type==='vigilance')det=`Aciertos: ${r.details.hits}/${r.details.targets} &middot; Falsas alarmas: ${r.details.falseAlarms} &middot; TR: ${r.details.avgRT}ms`;else if(r.type==='sequence')det=`Correctas: ${r.details.correct}/${r.details.totalRounds} &middot; Span max: ${r.details.maxSpan}`;else det=`Aciertos: ${r.details.hits}/${r.details.total} &middot; ${r.details.n}-back`;return`<tr><td>${r.icon} ${r.name}</td><td style="text-align:center">Nivel ${r.level}</td><td style="text-align:center;font-weight:700;color:${sC(r.score)}">${r.score}%</td><td style="text-align:center;color:${sC(r.score)}">${sL(r.score)}</td><td style="font-size:11px;color:#6b7280">${det}</td></tr>`;}).join('');
+  const histRows=prevSessions.slice(-5).map(s=>`<tr><td>${new Date(s.date).toLocaleDateString('es-PE')}</td><td>${s.therapist}</td><td style="text-align:center;font-weight:700;color:${sC(s.globalScore)}">${s.globalScore}%</td><td>${s.observation||'&mdash;'}</td></tr>`).join('');
+  const recsHTML=session.results.map(r=>{const nl=session.nextLevels[r.type];if(nl>r.level)return`${r.icon} <strong>${r.name}</strong>: Subir a Nivel ${nl}`;if(nl<r.level)return`${r.icon} <strong>${r.name}</strong>: Bajar a Nivel ${nl}`;return`${r.icon} <strong>${r.name}</strong>: Mantener Nivel ${nl}`;}).join('<br>');
+  const html=`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte CogniRehab - ${p.name}</title><style>body{font-family:'Segoe UI',Arial,sans-serif;margin:0;padding:32px;color:#1a1f36;font-size:13px;}.header{background:#091a3e;color:white;padding:20px 28px;border-radius:8px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;}.header h1{font-size:18px;margin:0;}.header p{font-size:11px;color:#8fa3cc;margin:4px 0 0;}.sl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#8587CF;margin:20px 0 8px;padding-bottom:4px;border-bottom:1px solid #e2e5f0;}table{width:100%;border-collapse:collapse;margin-bottom:12px;}th{background:#091a3e;color:white;padding:8px 10px;text-align:left;font-size:11px;}td{padding:7px 10px;border-bottom:1px solid #e2e5f0;font-size:12px;}tr:nth-child(even){background:#f8f8fc;}.mg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:20px;}.mi{background:#f2f3f8;border-radius:8px;padding:12px;}.mi .lb{font-size:10px;font-weight:700;text-transform:uppercase;color:#6b7280;margin-bottom:4px;}.mi .vl{font-size:14px;font-weight:700;color:#091a3e;}.ob{background:#f2f3f8;border-radius:8px;padding:14px;margin-top:8px;font-size:12px;color:#6b7280;min-height:40px;}.ft{margin-top:32px;padding-top:12px;border-top:1px solid #e2e5f0;font-size:10px;color:#9ca3af;text-align:center;}@media print{body{padding:16px;}@page{margin:1.5cm;}}</style></head><body>
+  <div class="header"><div><h1>&#129504; CogniRehab &middot; INSM &ldquo;HD-HN&rdquo; &mdash; Reporte de Sesion N&deg; ${sessionNum}</h1><p>INSM &ldquo;Honorio Delgado &ndash; Hideyo Noguchi&rdquo; &middot; Departamento de Rehabilitacion</p></div><div style="text-align:right;font-size:11px;color:#8fa3cc">${date}</div></div>
+  <div class="mg"><div class="mi"><div class="lb">Paciente</div><div class="vl">${p.name}</div><div style="font-size:11px;color:#6b7280">${p.code} &middot; ${p.dx}</div></div><div class="mi"><div class="lb">Terapeuta</div><div class="vl">${session.therapist}</div></div><div class="mi"><div class="lb">Fase actual</div><div class="vl">Fase ${p.fase}</div><div style="font-size:11px;color:#6b7280">Duracion: ${session.duration} min aprox.</div></div></div>
+  <div class="sl">Puntuacion global</div>
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px"><div style="font-size:48px;font-weight:900;color:${sC(session.globalScore)}">${session.globalScore}%</div><div><div style="font-weight:700;color:${sC(session.globalScore)};font-size:16px">${sL(session.globalScore)}</div><div style="font-size:11px;color:#6b7280;margin-top:4px">Promedio de los 3 ejercicios</div></div></div>
+  <div class="sl">Resultados por ejercicio</div>
+  <table><tr><th>Ejercicio</th><th style="text-align:center">Nivel</th><th style="text-align:center">Puntaje</th><th style="text-align:center">Rendimiento</th><th>Detalle</th></tr>${exRows}</table>
+  <div class="sl">Recomendacion proxima sesion</div><div class="ob">${recsHTML}</div>
+  <div class="sl">Observaciones del terapeuta</div><div class="ob">${session.observation||'Sin observaciones registradas.'}</div>
+  ${prevSessions.length>1?`<div class="sl">Historial (ultimas 5 sesiones)</div><table><tr><th>Fecha</th><th>Terapeuta</th><th style="text-align:center">Score global</th><th>Observaciones</th></tr>${histRows}</table>`:''}
+  <div class="ft">Generado por CogniRehab &middot; INSM &ldquo;HD-HN&rdquo; &middot; ${new Date().toLocaleDateString('es-PE')} &middot; Confidencial &mdash; uso exclusivo del equipo terapeutico</div>
+  <script>window.onload=()=>{window.print();}<\/script></body></html>`;
+  // Descargar como archivo HTML directamente (evita bloqueo de ventanas emergentes)
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='Reporte_CogniRehab_'+p.code+'_'+session.date+'.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  showToast('Reporte descargado - abrelo y usa Ctrl+P para imprimir');
+}
+function goHome(){selectedPatient=null;document.getElementById('selected-patient-chip').style.display='none';document.getElementById('patient-search').value='';document.getElementById('therapist-name').value='';document.getElementById('observation-input').value='';renderPatientList('');showScreen('screen-home');}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function showFeedback(cid,ok,txt){const el=document.getElementById(cid);el.innerHTML=`<span class="feedback ${ok?'correct':'incorrect'}">${txt}</span>`;setTimeout(()=>{if(el)el.innerHTML='';},1200);}
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+function updateProgressBar(prefix){
+  const idx=STATE.currentExerciseIdx;
+  const ids={inst:['step-0','step-1','step-2'],vig:['sp-v0','sp-v1','sp-v2'],seq:['sp-s0','sp-s1','sp-s2'],nb:['sp-n0','sp-n1','sp-n2']};
+  for(let i=0;i<3;i++){const el=document.getElementById(ids[prefix][i]);if(!el)continue;el.className='progress-step '+(i<idx?'done':i===idx?'active':'');}
+}
+</script>
+</body>
+</html>
